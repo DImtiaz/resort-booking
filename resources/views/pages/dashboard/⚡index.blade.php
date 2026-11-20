@@ -25,7 +25,10 @@ new #[Title('Dashboard')] class extends Component {
 <section class="w-full">
     <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <flux:heading size="xl" level="1">{{ __('dashboard.title') }}</flux:heading>
-        <flux:text>{{ \App\Support\Format::weekday($t['date']) }}, {{ format_date($t['date']) }}</flux:text>
+        <div class="flex items-center gap-2">
+            <flux:text>{{ \App\Support\Format::weekday($t['date']) }}, {{ format_date($t['date']) }}</flux:text>
+            <flux:button size="sm" icon="printer" :href="route('daily-sheet')" data-test="daily-sheet">{{ __('dashboard.daily_sheet') }}</flux:button>
+        </div>
     </div>
 
     {{-- Today at a glance --}}

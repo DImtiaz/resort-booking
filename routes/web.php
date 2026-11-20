@@ -3,6 +3,7 @@
 use App\Http\Controllers\BookingPhotoController;
 use App\Http\Controllers\HotelLogoController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\PrintController;
 use App\Http\Controllers\ReportPdfController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,12 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('bookings/{booking}', 'pages::bookings.show')->name('bookings.show');
     Route::livewire('bookings/{booking}/edit', 'pages::bookings.form')->name('bookings.edit');
     Route::get('booking-photos/{photo}', BookingPhotoController::class)->name('bookings.photos.show');
+
+    // Printing (browser print page + PDF from the same template)
+    Route::get('bookings/{booking}/receipt', [PrintController::class, 'receipt'])->name('bookings.receipt');
+    Route::get('bookings/{booking}/receipt.pdf', [PrintController::class, 'receiptPdf'])->name('bookings.receipt.pdf');
+    Route::get('daily-sheet', [PrintController::class, 'dailySheet'])->name('daily-sheet');
+    Route::get('daily-sheet.pdf', [PrintController::class, 'dailySheetPdf'])->name('daily-sheet.pdf');
 
     // Owner only
     Route::middleware('can:manage-users')->group(function () {

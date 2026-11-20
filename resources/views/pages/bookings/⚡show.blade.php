@@ -160,6 +160,8 @@ new #[Title('Booking')] class extends Component {
             <flux:badge class="mt-2" :color="$b->isCancelled() ? 'red' : 'green'" data-test="status">{{ $b->status->label() }}</flux:badge>
         </div>
         <div class="flex flex-wrap gap-2">
+            <flux:button icon="printer" :href="route('bookings.receipt', $b)" data-test="print-receipt">{{ __('print.print_receipt') }}</flux:button>
+            <flux:button icon="document-arrow-down" :href="route('bookings.receipt.pdf', $b)" target="_blank">{{ __('print.receipt_pdf') }}</flux:button>
             @can('update', $b)
                 <flux:button icon="pencil-square" :href="route('bookings.edit', $b)" wire:navigate>{{ __('app.actions.edit') }}</flux:button>
             @endcan

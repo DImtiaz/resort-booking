@@ -1,0 +1,31 @@
+<?php
+
+return [
+    'receipt' => 'Receipt',
+    'print_receipt' => 'Print receipt',
+    'receipt_pdf' => 'Receipt PDF',
+    'print' => 'Print',
+    'back' => 'Back',
+    'phone' => 'Phone',
+    'date' => 'Date',
+    'room' => 'Room',
+    'night' => 'Night',
+    'rent' => 'Rent',
+    'weekend' => 'weekend',
+    'custom' => 'special rate',
+    'payments' => 'Payments',
+    'guest_signature' => 'Guest signature',
+    'hotel_signature' => 'For the hotel',
+    'printed' => 'Printed :date',
+
+    'daily_sheet' => 'Daily sheet',
+    'tonight' => 'Tonight — who is in which room',
+    'vacant' => 'Vacant',
+    'checkout' => 'Check-out',
+    'persons' => 'Persons',
+    'arrivals' => 'Arrivals today',
+    'departures' => 'Departures today',
+    'due' => 'Due',
+    'none' => 'None',
+    'sheet_hint' => 'Keep a printed copy at the desk in case the computer is not available.',
+];

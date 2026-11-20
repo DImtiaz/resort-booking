@@ -132,6 +132,15 @@
 - Browser printing: `.no-print` hides elements, `.print-only` shows them; the sidebar, header, bottom bar and toasts are
   hidden in `@media print` (app.css).
 
+## Conventions (decided in Phase 8)
+- Printable documents (`resources/views/pdf/receipt`, `daily-sheet`, `report`) have ONE template each, used both as a
+  browser print page (`$pdf` unset → app web fonts + Print/PDF/Back toolbar) and as a PDF via `PdfService` (`$pdf = true`).
+  Partials must use `($pdf ?? false)`: section content renders before the layout defines `$pdf`.
+- Routes: `bookings.receipt`, `bookings.receipt.pdf`, `daily-sheet`, `daily-sheet.pdf` (`?date=Y-m-d`), all in `PrintController`.
+  The daily sheet may show each booking's due (allowed for staff) but never a sum.
+- mPDF ignores `white-space: pre-line` — use `nl2br(e(...))` for multi-line text in PDFs.
+- Avoid `flatMap()`/`collapse()` when keys matter (they re-number keys) — this broke the daily sheet's room map once.
+
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
 
@@ -254,3 +263,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 - [x] Phase 5 — Availability
 - [x] Phase 6 — Payments & activity log
 - [x] Phase 7 — Dashboard & reports
+- [x] Phase 8 — Printing
