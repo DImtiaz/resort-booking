@@ -2,9 +2,43 @@
 
 > Project notes (added during Phase 0)
 > - Framework: the spec below says Laravel 12; the project was created on **Laravel 13** (current release, Livewire starter kit with Livewire 4 + Flux, Pest 5). Laravel 12 is out of bug-fix support. Same coding conventions apply.
-> - Dev machine is macOS (Herd + DBngin MariaDB); production is Windows + Laragon.
+> - Database: **MariaDB 12.x** (dev: 12.3.2 via DBngin on macOS + Herd). Production is Windows + Laragon — install the same MariaDB 12.x there.
 > - Tests run on in-memory SQLite (phpunit.xml). Locking (`lockForUpdate`) is a no-op on SQLite, so double-booking logic must also be checked by overlap queries, not by locks alone.
 > - Work phase by phase (see PHASES at the bottom). After each phase: tests pass → commit → stop and summarise.
+
+## Testing rules
+- `php artisan test` — fast default suite on in-memory SQLite. Excludes the `mariadb` group.
+- `php artisan test --group=mariadb` — tests in `tests/MariaDB/` against a real MariaDB database
+  `hotel_booking_test` (`DB_TEST_DATABASE` in .env, connection `mariadb_testing`). Base class `Tests\MariaDbTestCase`
+  refuses any database whose name does not end in `_test`.
+- **The `mariadb` group MUST pass before every commit that touches bookings** (booking models/migrations,
+  BookingService, RentCalculator, overlap/availability queries, locking, payments on bookings).
+  Put locking/overlap/concurrency tests in `tests/MariaDB/`.
+- One-time setup: `CREATE DATABASE hotel_booking_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`
+
+## Conventions (decided in Phase 1)
+- Dates are immutable: the app uses `CarbonImmutable` (AppServiceProvider). Always write `$d = $d->addDay()`, never rely on mutation.
+- Date-only columns (`check_in`, `check_out`, `booking_nights.night_date`, `paid_on`) use `App\Casts\DateOnly` so they are stored as `Y-m-d`.
+  Laravel's `date` cast stores a time part on SQLite, which breaks the overlap comparison.
+- Money: unsigned integers in whole taka. No decimals.
+- Enums in `app/Enums`: `Role`, `BookingStatus`, `BookingSource`, `PaymentMethod`.
+- Data model: `bookings` → `booking_rooms` (one row per room) → `booking_nights` (final rent for each night, `is_weekend`, `is_custom`).
+  Booking total = sum of its nights. Overlap rule lives in `Booking::scopeOverlapping()`; `scopeActive()` = not cancelled.
+- Settings: key/value table with JSON values, `Setting::get()/set()`, defaults in `Setting::DEFAULTS`. `weekend_days` uses ISO days (5 = Fri, 6 = Sat).
+- Booking numbers: `HB-00001`, from `Booking::nextNumber()`.
+- **Double-booking protection has two layers:**
+  1. App level: `BookingService` (Phase 4) locks room rows (`SELECT ... FOR UPDATE`) in a transaction and checks the overlap rule.
+  2. DB level: `booking_nights` stores `room_id`, `night_date` and `active_flag` (1 = confirmed, NULL = cancelled) with
+     `UNIQUE (room_id, night_date, active_flag)`. NULLs never collide, so cancelled nights don't block. `BookingNight` fills
+     `room_id`/`active_flag` on create; `Booking` recomputes `active_flag` whenever `status` changes (`syncNightFlags()`);
+     `BookingRoom` moves its nights if its `room_id` changes. Restoring a cancelled booking whose room was re-booked
+     throws `UniqueConstraintViolationException` — catch it in the service and show a friendly error.
+  Never insert/update `booking_nights` in a way that bypasses these (no raw bulk inserts without `room_id` + `active_flag`).
+- **Deleting bookings: hard delete + snapshot (no soft deletes).** Only the owner can delete. `Booking::deleting` writes an
+  `activity_logs` row (`action = deleted`) whose `changes.before` holds `Booking::snapshot()`: booking fields, guest, rooms with
+  per-night rents, persons, payments, photo paths, total and paid. Rooms, nights, persons, photos rows and payments cascade.
+  Queries never need `withTrashed()`; the activity log is the only record of a deleted booking.
+- `DatabaseSeeder` seeds demo rooms/bookings only when `APP_ENV` is not production.
 
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
@@ -121,3 +155,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 
 ## Progress
 - [x] Phase 0 — Setup
+- [x] Phase 1 — Database

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\MariaDbTestCase;
 use Tests\TestCase;
 
 /*
@@ -17,6 +18,13 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
+
+// Real-MariaDB tests (locking, overlap queries). Excluded from the default run;
+// run them with: php artisan test --group=mariadb
+pest()->extend(MariaDbTestCase::class)
+    ->use(RefreshDatabase::class)
+    ->group('mariadb')
+    ->in('MariaDB');
 
 /*
 |--------------------------------------------------------------------------
