@@ -1,0 +1,123 @@
+# Hotel Booking Management System — Saint Martin's Island
+
+> Project notes (added during Phase 0)
+> - Framework: the spec below says Laravel 12; the project was created on **Laravel 13** (current release, Livewire starter kit with Livewire 4 + Flux, Pest 5). Laravel 12 is out of bug-fix support. Same coding conventions apply.
+> - Dev machine is macOS (Herd + DBngin MariaDB); production is Windows + Laragon.
+> - Tests run on in-memory SQLite (phpunit.xml). Locking (`lockForUpdate`) is a no-op on SQLite, so double-booking logic must also be checked by overlap queries, not by locks alone.
+> - Work phase by phase (see PHASES at the bottom). After each phase: tests pass → commit → stop and summarise.
+
+## Context
+Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
+
+## Stack
+- Laravel 12, PHP 8.3+, MariaDB
+- Livewire starter kit (Blade + Livewire + Tailwind, built locally via Vite)
+- FullCalendar (installed via npm, bundled) for availability calendar
+- barryvdh/laravel-dompdf for PDF/printing
+- Pest for tests
+- PWA: manifest.json + icons + minimal service worker (cache static assets only)
+- Timezone: Asia/Dhaka. Currency: BDT (৳), no decimals needed in UI.
+
+## Roles
+- owner (admin): everything — revenue, money reports, user management, room/rate setup, settings, delete bookings, backup.
+- staff: create/edit bookings, set custom rent, record payments, upload guest photos, view availability, print guest receipts.
+  Staff CANNOT see revenue or money totals in reports/dashboards.
+  Staff MAY see total/paid/due of a single booking (needed for receipts).
+- Enforce with Laravel Policies/Gates in controllers AND hide in views.
+- Seeder creates one owner (owner@hotel.local / password) and one staff (staff@hotel.local / password). Owner can add/edit/deactivate users.
+
+## Rooms
+- Owner can add/edit/disable room types and rooms freely.
+- Room fields: room number/name, room type, capacity, general rent (per night), weekend rent (per night), active flag, notes.
+- Weekend nights = Friday night and Saturday night (i.e. a night starting on Friday or Saturday). Make weekend days configurable in Settings.
+
+## Bookings
+- Rent is PER ROOM PER NIGHT (not per person).
+- When creating a booking, the system calculates suggested rent for each night (general or weekend rate). Staff can override with a custom rent (per night or a flat total per room) — store the final per-night amounts.
+- One booking can include one or more rooms (same date range).
+- Guest (main contact): name, phone (search existing guests by phone and auto-fill), address, NID/passport no.
+- Booking: check_in date, check_out date (date-only; NO times; the check-out date counts as free), adults, children, source (phone/walk-in/agent/other), notes, status, created_by.
+- Persons staying: list of persons (name, age optional, ID no. optional).
+- Guest document photos: OPTIONAL. Upload from phone camera (input accept="image/*" capture). Compress/resize on server (max ~1600px, jpg), store on local disk (storage/app/private), view only by authenticated users. Multiple photos per booking.
+- Statuses: confirmed, cancelled. (NO tentative/hold.)
+- Cancel: staff and owner. Delete permanently: owner only, with confirmation dialog, logged in activity log.
+- DOUBLE BOOKING PREVENTION (critical):
+  A room is unavailable if a non-cancelled booking exists where
+  existing.check_in < new.check_out AND existing.check_out > new.check_in.
+  Enforce inside a DB transaction with SELECT ... FOR UPDATE row locking on the room rows, in a BookingService class. Also validate in the UI before submit. Edits must exclude the booking itself.
+
+## Payments
+- No gateway. Staff/owner record payments manually: amount, method (cash/bKash/Nagad/bank/other), date, reference/note, received_by.
+- Multiple payments per booking. Show total, paid, due on booking page.
+- Refunds handled manually outside the system — no refund module. Owner can edit/delete a payment (logged).
+
+## Availability
+- Main screen: calendar grid — rows = rooms, columns = dates (default 14 days, navigable). Cells colored: free / booked. Show guest name on booked cells. Click empty cell → new booking prefilled with room + date. Click booked cell → booking details.
+- Must be usable on mobile (horizontal scroll, sticky room column).
+- Quick search: "free rooms for date range".
+
+## Dashboard
+- Today: arrivals, departures, rooms occupied tonight, rooms free tonight.
+- Owner only: today's collection, this month's revenue, total dues.
+
+## Reports
+- Date selection via a calendar date picker: Daily (pick one date), Monthly (pick month), Custom range (from–to).
+- Contents: bookings in period, guests staying, nights sold, occupancy %.
+- Owner only: revenue (by booked nights), payments received (by method), outstanding dues.
+- Print / export PDF.
+
+## Printing
+- Printable guest receipt/invoice (Bangla & English, matching the user's selected language): hotel name, address, phone (from Settings), booking no., guest, rooms, dates, nights with per-night rent, total, payments, paid, due, signature line.
+- Printable daily sheet: who is in which room tonight, arrivals, departures (offline fallback if laptop is down later).
+- Use clean print CSS for browser print AND dompdf PDFs. Bangla font (Noto Sans Bengali / Hind Siliguri) bundled locally, working in PDF too.
+
+## Language
+- Full Bangla + English UI. Switchable per user (stored on user). All strings in lang files (lang/en, lang/bn). Default: Bangla.
+- Number/date formatting appropriate to language where easy.
+
+## Settings (owner)
+- Hotel name, address, phone, logo, weekend days, currency symbol, receipt footer text.
+
+## Activity log
+- Log who created/edited/cancelled/deleted bookings, payments, rooms, users (with before/after summary). Owner can view.
+
+## Backup
+- Artisan command `backup:run`: mysqldump of DB + uploaded photos → zip to storage/backups with timestamp; keep last 30 locally.
+- If internet available (quick check), upload to Google Drive via rclone (remote name configurable in .env, e.g. RCLONE_REMOTE=gdrive:hotel-backups). If offline, skip upload silently and upload pending ones next time.
+- Owner "Backup now" button + list of backups with download.
+- Provide a Windows .bat script and instructions for Windows Task Scheduler to run every 2 hours.
+- Provide a restore guide (README section).
+
+## UI / UX
+- Mobile-first, large tap targets, simple. Staff mostly use phones.
+- Fast booking flow: whole booking from a phone call in under 30 seconds.
+- Confirmation dialogs for destructive actions. Flash messages.
+
+## Deployment notes (README)
+- How to install on the hotel laptop with Laragon, set fixed LAN IP, allow Windows firewall port 80, access from phones, set Laragon + MariaDB to auto-start, disable sleep, rclone setup, Task Scheduler, restore from backup, upgrade to new machine.
+
+## Rules for you (the AI agent)
+- One phase at a time. Small, clean commits.
+- Write Pest feature tests for: double booking (incl. edge: checkout day = next check-in allowed), weekend rent calculation (Fri & Sat nights), custom rent override, role permissions (staff cannot see money totals or delete), payments total/due.
+- Never use CDN links. Never expose money totals to staff.
+- Use Services for business logic (BookingService, RentCalculator, ReportService), Form Requests for validation, Policies for authorization.
+- Seed demo data: room types, 10 rooms, ~100 bookings over past/next 2 months with payments, for testing reports.
+- Keep code readable; I am a PHP developer and will maintain it.
+
+## Phases
+After EACH phase: run tests, make sure everything passes, git commit, then STOP and give a short summary + what to check manually. Wait for "continue" before the next phase.
+
+- Phase 0 — Setup: Laravel app with Livewire starter kit, Pest, MariaDB (DB name hotel_booking, Laragon default root/no password). Configure timezone, locale. Save CLAUDE.md. git init + .gitignore + first commit.
+- Phase 1 — Database: migrations, models, relationships, factories, seeders (users, room types, rooms, settings, demo bookings). Role column on users. Tests for relationships.
+- Phase 2 — Auth & roles: policies/gates, user management (owner), language switcher, bn/en lang files structure, layout + mobile navigation.
+- Phase 3 — Rooms & room types CRUD + Settings page.
+- Phase 4 — Booking core: RentCalculator, BookingService with locking, create/edit/cancel/delete booking, guest search by phone, persons, optional photo upload. Tests.
+- Phase 5 — Availability calendar grid + free-rooms search.
+- Phase 6 — Payments + booking detail page (total/paid/due) + activity log.
+- Phase 7 — Dashboard + Reports (daily/monthly/custom, owner money section) + PDF.
+- Phase 8 — Printing: guest receipt + daily sheet (Bangla font in PDF verified).
+- Phase 9 — Backup command, rclone upload, backup UI, .bat + Task Scheduler guide.
+- Phase 10 — PWA, offline asset check (grep for any http CDN links), LAN access test instructions, README deployment guide, final full test run.
+
+## Progress
+- [x] Phase 0 — Setup
