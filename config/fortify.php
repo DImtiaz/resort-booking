@@ -161,17 +161,19 @@ return [
     */
 
     'features' => [
-        Features::registration(),
-        Features::resetPasswords(),
-        Features::emailVerification(),
+        // Disabled: the owner creates users and resets passwords (Users page); the hotel runs offline without email.
+        // Features::registration(),
+        // Features::resetPasswords(),
+        // Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
             // 'window' => 0
         ]),
-        Features::passkeys([
-            'confirmPassword' => true,
-        ]),
+        // Disabled: browsers only allow passkeys over HTTPS or localhost, and phones use http://192.168.x.x on the LAN.
+        // Features::passkeys([
+        //     'confirmPassword' => true,
+        // ]),
     ],
 
 ];

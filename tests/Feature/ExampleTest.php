@@ -1,18 +1,11 @@
 <?php
 
-namespace Tests\Feature;
+test('home redirects to the dashboard, which needs login', function () {
+    $this->get(route('home'))->assertRedirect('/dashboard');
+    $this->get('/dashboard')->assertRedirect(route('login'));
+});
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
-
-class ExampleTest extends TestCase
-{
-    use RefreshDatabase;
-
-    public function test_returns_a_successful_response(): void
-    {
-        $response = $this->get(route('home'));
-
-        $response->assertOk();
-    }
-}
+test('public registration and password reset are disabled', function () {
+    expect(Route::has('register'))->toBeFalse()
+        ->and(Route::has('password.request'))->toBeFalse();
+});

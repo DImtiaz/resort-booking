@@ -40,6 +40,35 @@
   Queries never need `withTrashed()`; the activity log is the only record of a deleted booking.
 - `DatabaseSeeder` seeds demo rooms/bookings only when `APP_ENV` is not production.
 
+## Conventions (decided in Phase 2)
+- **Authorization:** owner-only areas are Gates in `AppServiceProvider::configureGates()`: `view-money`, `manage-users`,
+  `manage-rooms`, `manage-settings`, `view-activity-log`, `manage-backups`. Model rules are Policies in `app/Policies`
+  (Booking: only owner `delete`; Payment: only owner `update`/`delete`; Room: only owner `create`/`update`; User: owner only).
+  Protect routes with `->middleware('can:...')` AND call `$this->authorize()` inside Livewire actions; hide UI with `@can`.
+  Money totals in lists/dashboards/reports must sit inside `@can('view-money')`.
+- **Inactive users:** blocked at login (`FortifyServiceProvider::configureAuthentication`) and logged out on their next
+  request (`EnsureUserIsActive` middleware). Owners cannot demote or deactivate themselves.
+- **Auth features:** registration, password reset, email verification and passkeys are disabled (offline, plain-HTTP LAN).
+  The owner creates users and resets passwords on the Users page. 2FA is still available. Password rule: min 8 chars, no
+  online `uncompromised()` check.
+- **Language:** `SetLocale` middleware uses user `locale` → session `locale` (login page toggle) → `APP_LOCALE` (bn).
+  `POST /locale/{bn|en}` switches. Our strings live in PHP group files with identical keys in `lang/en/*.php` and
+  `lang/bn/*.php` (`app`, `nav`, `enums`, `users`, ...); a test checks the keys match. `lang/bn.json` only translates the
+  starter kit's built-in English strings. Enum labels: `$enum->label()`, select options: `Enum::options()`.
+- **Formatting:** `format_money()`, `format_number()`, `format_date()` (app/helpers.php → `App\Support\Format`). Bangla
+  gets Bangla digits; numbers use lakh grouping (1,25,000).
+- **Validation:** Livewire Form objects in `app/Livewire/Forms` play the role of Form Requests (rules + attribute names).
+  Use classic Form Requests for plain controllers (e.g. PDF/download endpoints).
+- **Activity log:** `App\Services\ActivityLogger::log($action, $model, $description, $before, $after)` stores only changed
+  fields. Never log password values.
+- **Pages** are Livewire 4 single-file components in `resources/views/pages/**/⚡name.blade.php`, routed with
+  `Route::livewire('url', 'pages::folder.name')`. Test with `Livewire::test('pages::folder.name')`.
+- **Layout/nav:** `partials/nav-items.blade.php` lists all menu items; an item appears once its route exists and the
+  user passes its gate. Phones get a fixed bottom bar (`partials/mobile-bottom-nav.blade.php`) with a big "New booking"
+  button. Brand name comes from `Setting::get('hotel_name')`.
+- **Fonts:** bundled from npm (`@fontsource/instrument-sans`, `@fontsource/noto-sans-bengali`) via `resources/css/app.css`.
+  Never use the Vite `bunny()` font plugin or any font CDN. Test users default to `en` (factory); real users to `bn`.
+
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
 
@@ -156,3 +185,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 ## Progress
 - [x] Phase 0 — Setup
 - [x] Phase 1 — Database
+- [x] Phase 2 — Auth & roles

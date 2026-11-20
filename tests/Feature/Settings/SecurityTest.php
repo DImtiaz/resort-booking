@@ -38,8 +38,8 @@ class SecurityTest extends TestCase
 
         $response->assertOk();
 
-        $response->assertSee('Passkeys');
-        $response->assertSee('No passkeys yet');
+        // Passkeys are disabled (they need HTTPS; the hotel uses plain http on the LAN).
+        $response->assertDontSee('No passkeys yet');
         $response->assertSee('Two-factor authentication');
         $response->assertSee('Enable 2FA');
     }

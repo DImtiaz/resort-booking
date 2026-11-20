@@ -35,7 +35,7 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
             'role' => Role::Staff,
-            'locale' => 'bn',
+            'locale' => 'en',   // tests read English; seeded real users default to Bangla
             'is_active' => true,
         ];
     }

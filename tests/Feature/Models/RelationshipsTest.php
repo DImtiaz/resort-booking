@@ -93,7 +93,7 @@ test('user role helpers and casts', function () {
     expect($owner->role)->toBe(Role::Owner)
         ->and($owner->isOwner())->toBeTrue()
         ->and($staff->isStaff())->toBeTrue()
-        ->and($staff->locale)->toBe('bn');
+        ->and($staff->locale)->toBe('en');
 });
 
 test('booking status is cast to enum', function () {

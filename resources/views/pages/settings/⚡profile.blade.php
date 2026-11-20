@@ -122,8 +122,6 @@ new #[Title('Profile settings')] class extends Component {
             </div>
         </form>
 
-        @if ($this->showDeleteUser)
-            <livewire:pages::settings.delete-user-form />
-        @endif
+        {{-- Accounts are created and removed by the owner (Users page), not self-deleted. --}}
     </x-pages::settings.layout>
 </section>
