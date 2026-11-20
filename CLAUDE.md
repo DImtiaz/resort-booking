@@ -141,6 +141,19 @@
 - mPDF ignores `white-space: pre-line` — use `nl2br(e(...))` for multi-line text in PDFs.
 - Avoid `flatMap()`/`collapse()` when keys matter (they re-number keys) — this broke the daily sheet's room map once.
 
+## Conventions (decided in Phase 9)
+- `php artisan backup:run [--no-upload]` → `App\Services\BackupService`: mysqldump (`--single-transaction`, password via
+  `MYSQL_PWD` env, never argv) + `storage/app/private/{booking-photos,settings}` → `storage/backups/hotel-backup-Y-m-d_His.zip`;
+  keeps newest `BACKUP_KEEP` (30). Names are never reused (same-second backups would overwrite an uploaded one).
+- Upload: rclone to `RCLONE_REMOTE` when `InternetCheck::isOnline()`; offline = skip quietly (exit 0). Uploaded names are
+  tracked in `storage/backups/uploaded.json`; pending ones go up oldest-first next run. `RCLONE_CONFIG` must be set for the
+  browser "Backup now" button (web server has no home folder). Dump binary: `BACKUP_DUMP_BINARY`.
+- Owner-only page `backups.index` + download route (only exact backup file names accepted).
+- Windows: `scripts/backup.bat` (finds Laragon's php.exe itself; Task Scheduler has no Laragon PATH), guide `docs/BACKUP.md`
+  (rclone setup, schtasks, restore). Restore was verified: zip → new DB → identical row counts.
+- Times from file timestamps: `Carbon::createFromTimestamp($ts, config('app.timezone'))` (default is UTC).
+- Tests fake mysqldump/rclone with `Process::fake()` and point `backup.connection` at fake MariaDB settings.
+
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
 
@@ -264,3 +277,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 - [x] Phase 6 — Payments & activity log
 - [x] Phase 7 — Dashboard & reports
 - [x] Phase 8 — Printing
+- [x] Phase 9 — Backups

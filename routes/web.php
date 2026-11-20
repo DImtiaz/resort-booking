@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\BookingPhotoController;
 use App\Http\Controllers\HotelLogoController;
 use App\Http\Controllers\LocaleController;
@@ -49,6 +50,11 @@ Route::middleware(['auth'])->group(function () {
         Route::livewire('rooms/create', 'pages::rooms.form')->name('rooms.create');
         Route::livewire('rooms/{room}/edit', 'pages::rooms.form')->name('rooms.edit');
         Route::livewire('room-types', 'pages::room-types.index')->name('room-types.index');
+    });
+
+    Route::middleware('can:manage-backups')->group(function () {
+        Route::livewire('backups', 'pages::backups.index')->name('backups.index');
+        Route::get('backups/{name}/download', BackupDownloadController::class)->name('backups.download');
     });
 
     Route::livewire('activity-log', 'pages::activity-log.index')
