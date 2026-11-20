@@ -32,8 +32,13 @@ test('active scope ignores cancelled bookings', function () {
         ->and(Booking::query()->overlapping('2026-12-20', '2026-12-21')->exists())->toBeTrue();
 });
 
-test('next booking number increments and is padded', function () {
-    Booking::factory()->create(['booking_no' => 'HB-00041']);
+test('booking numbers follow the id and are never reused', function () {
+    $first = Booking::factory()->create();
+    $second = Booking::factory()->create();
+    $second->delete();
+    $third = Booking::factory()->create();
 
-    expect(Booking::nextNumber())->toBe('HB-00042');
+    expect($first->fresh()->booking_no)->toBe(Booking::numberFor($first->id))
+        ->and($third->booking_no)->toBe(Booking::numberFor($second->id + 1))
+        ->and($third->booking_no)->toMatch('/^HB-\d{5}$/');
 });

@@ -23,7 +23,6 @@ class BookingFactory extends Factory
         $checkIn = CarbonImmutable::today()->addDays(fake()->numberBetween(1, 30));
 
         return [
-            'booking_no' => fake()->unique()->numerify('HB-T####'),
             'guest_id' => Guest::factory(),
             'check_in' => $checkIn,
             'check_out' => $checkIn->addDays(fake()->numberBetween(1, 3)),

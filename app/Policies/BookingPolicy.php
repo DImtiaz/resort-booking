@@ -23,9 +23,15 @@ class BookingPolicy
         return true;
     }
 
+    /** Cancelled bookings are restored first, then edited. */
     public function update(User $user, Booking $booking): bool
     {
-        return true;
+        return ! $booking->isCancelled();
+    }
+
+    public function restore(User $user, Booking $booking): bool
+    {
+        return $booking->isCancelled();
     }
 
     public function cancel(User $user, Booking $booking): bool

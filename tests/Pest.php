@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\MariaDbTestCase;
 use Tests\TestCase;
@@ -21,8 +22,10 @@ pest()->extend(TestCase::class)
 
 // Real-MariaDB tests (locking, overlap queries). Excluded from the default run;
 // run them with: php artisan test --group=mariadb
+// DatabaseTruncation (not RefreshDatabase): data is really committed, so a second connection
+// can see it and lock tests are meaningful. Tables are emptied after each test.
 pest()->extend(MariaDbTestCase::class)
-    ->use(RefreshDatabase::class)
+    ->use(DatabaseTruncation::class)
     ->group('mariadb')
     ->in('MariaDB');
 
@@ -55,4 +58,26 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Valid BookingService input. Override any key, e.g. bookingData(['check_in' => '2026-12-01']).
+ *
+ * @param  list<int>|int  $roomIds
+ */
+function bookingData(array $overrides = [], array|int $roomIds = []): array
+{
+    $rooms = array_map(fn ($id) => ['room_id' => $id, 'rent_mode' => 'auto', 'amount' => null], (array) $roomIds);
+
+    return array_replace([
+        'check_in' => '2026-12-10',
+        'check_out' => '2026-12-12',
+        'adults' => 2,
+        'children' => 0,
+        'source' => 'phone',
+        'notes' => null,
+        'guest' => ['id' => null, 'name' => 'Rahim Uddin', 'phone' => '01711000000', 'address' => 'Dhaka', 'id_number' => null],
+        'rooms' => $rooms,
+        'persons' => [],
+    ], $overrides);
 }

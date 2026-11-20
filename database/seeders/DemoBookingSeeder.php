@@ -48,7 +48,6 @@ class DemoBookingSeeder extends Seeder
             DB::transaction(function () use ($wanted, $checkIn, $checkOut, $guests, $users, $weekendDays, $today) {
                 $cancelled = fake()->boolean(7);
                 $booking = Booking::query()->create([
-                    'booking_no' => Booking::nextNumber(),
                     'guest_id' => $guests->random()->id,
                     'check_in' => $checkIn,
                     'check_out' => $checkOut,

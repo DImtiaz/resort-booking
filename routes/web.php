@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BookingPhotoController;
 use App\Http\Controllers\HotelLogoController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,13 @@ Route::post('locale/{locale}', LocaleController::class)
 Route::middleware(['auth'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
     Route::get('hotel-logo', HotelLogoController::class)->name('hotel-logo');
+
+    // Bookings (staff + owner; finer rules in BookingPolicy)
+    Route::livewire('bookings', 'pages::bookings.index')->name('bookings.index');
+    Route::livewire('bookings/create', 'pages::bookings.form')->name('bookings.create');
+    Route::livewire('bookings/{booking}', 'pages::bookings.show')->name('bookings.show');
+    Route::livewire('bookings/{booking}/edit', 'pages::bookings.form')->name('bookings.edit');
+    Route::get('booking-photos/{photo}', BookingPhotoController::class)->name('bookings.photos.show');
 
     // Owner only
     Route::middleware('can:manage-users')->group(function () {

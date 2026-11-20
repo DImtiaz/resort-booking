@@ -47,6 +47,17 @@ class Booking extends Model
 
     protected static function booted(): void
     {
+        // Booking numbers come from the auto-increment id: race-free when two people save at once.
+        static::creating(function (Booking $booking) {
+            $booking->booking_no ??= 'TMP-'.bin2hex(random_bytes(6));
+        });
+        static::created(function (Booking $booking) {
+            if (str_starts_with($booking->booking_no, 'TMP-')) {
+                $booking->booking_no = static::numberFor($booking->id);
+                $booking->saveQuietly();
+            }
+        });
+
         // Cancelled → nights get active_flag NULL (free the rooms); confirmed again → 1.
         static::updated(function (Booking $booking) {
             if ($booking->wasChanged('status')) {
@@ -138,16 +149,10 @@ class Booking extends Model
             ->where('check_out', '>', CarbonImmutable::parse($from)->toDateString());
     }
 
-    /**
-     * Next human-friendly booking number, e.g. "HB-00042".
-     * Called inside the booking transaction; the unique index is the final guard.
-     */
-    public static function nextNumber(): string
+    /** "HB-00042" for id 42. Ids are never reused, so neither are booking numbers. */
+    public static function numberFor(int $id): string
     {
-        // Based on the highest existing number (not the id) so numbers of deleted bookings are never reused.
-        $last = static::query()->where('booking_no', 'like', 'HB-0%')->max('booking_no');
-
-        return sprintf('HB-%05d', $last ? (int) substr($last, 3) + 1 : 1);
+        return sprintf('HB-%05d', $id);
     }
 
     /**

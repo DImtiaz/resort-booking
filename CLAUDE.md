@@ -25,9 +25,11 @@
 - Data model: `bookings` → `booking_rooms` (one row per room) → `booking_nights` (final rent for each night, `is_weekend`, `is_custom`).
   Booking total = sum of its nights. Overlap rule lives in `Booking::scopeOverlapping()`; `scopeActive()` = not cancelled.
 - Settings: key/value table with JSON values, `Setting::get()/set()`, defaults in `Setting::DEFAULTS`. `weekend_days` uses ISO days (5 = Fri, 6 = Sat).
-- Booking numbers: `HB-00001`, from `Booking::nextNumber()`.
+- Booking numbers: `HB-00042` = `Booking::numberFor($id)`, assigned automatically after insert (race-free, never reused).
 - **Double-booking protection has two layers:**
-  1. App level: `BookingService` (Phase 4) locks room rows (`SELECT ... FOR UPDATE`) in a transaction and checks the overlap rule.
+  1. App level: `BookingService` locks room rows (`SELECT ... FOR UPDATE`, sorted by id) in a transaction and checks the
+     overlap rule. **The lock must be the transaction's first read**: under REPEATABLE READ a plain read before it fixes an
+     older snapshot that can miss a booking another user just committed. Do any preparatory reads before `DB::transaction`.
   2. DB level: `booking_nights` stores `room_id`, `night_date` and `active_flag` (1 = confirmed, NULL = cancelled) with
      `UNIQUE (room_id, night_date, active_flag)`. NULLs never collide, so cancelled nights don't block. `BookingNight` fills
      `room_id`/`active_flag` on create; `Booking` recomputes `active_flag` whenever `status` changes (`syncNightFlags()`);
@@ -80,6 +82,24 @@
   authenticated routes (e.g. `hotel-logo`).
 - Rooms are disabled, never deleted (bookings reference them). Disabled rooms/types are hidden from new bookings but
   still show for existing ones.
+
+## Conventions (decided in Phase 4)
+- **All booking writes go through `App\Services\BookingService`** (create/update/cancel/restore/delete/addPhotos/deletePhoto).
+  It throws `BookingConflictException` (friendly message, `roomNumbers`) for booked or disabled rooms; Livewire pages catch it.
+  `bookedRoomIds($from, $to, $except)` is the read-only availability query for UI and search.
+- **Rent:** `App\Services\RentCalculator` — modes `auto` (general/weekend by night start day), `per_night` (same custom rent
+  each night), `total` (flat total split into whole taka; remainder goes 1 ৳ at a time to the LAST nights).
+  Final per-night amounts are stored in `booking_nights` with `is_custom`.
+- **Edit** rebuilds booking_rooms/nights from the form; payments, photos stay. Cancelled bookings must be restored before editing
+  (`BookingPolicy::update`). Restore re-checks availability.
+- **Guests:** `Guest::normalizePhone()` (Bangla digits → 0-9, strips spaces/dashes, leading 880 → 0) for storage and search.
+  Guest picked from phone search is updated; otherwise same phone + same name is reused; else a new guest
+  (families share phones).
+- **Photos:** `booking-photos/{booking_id}/<random>.jpg` on the private disk, max 1600px JPEG q80, served by
+  `bookings.photos.show` (auth). Files are deleted with the booking/photo.
+- **MariaDB tests use `DatabaseTruncation`** (data really committed) so a second PDO connection can take part. The lock test
+  holds a SHARED lock from the second connection: an exclusive one would also block the FK check and the test would pass
+  even without `lockForUpdate()` (verified by mutation). Test helper: `bookingData([...], $roomIds)` in tests/Pest.php.
 
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
@@ -199,3 +219,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 - [x] Phase 1 — Database
 - [x] Phase 2 — Auth & roles
 - [x] Phase 3 — Rooms & settings
+- [x] Phase 4 — Booking core
