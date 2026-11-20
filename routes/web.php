@@ -16,6 +16,8 @@ Route::middleware(['auth'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
     Route::get('hotel-logo', HotelLogoController::class)->name('hotel-logo');
 
+    Route::livewire('availability', 'pages::availability.index')->name('availability');
+
     // Bookings (staff + owner; finer rules in BookingPolicy)
     Route::livewire('bookings', 'pages::bookings.index')->name('bookings.index');
     Route::livewire('bookings/create', 'pages::bookings.form')->name('bookings.create');

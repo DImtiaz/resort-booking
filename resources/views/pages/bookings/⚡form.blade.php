@@ -29,12 +29,19 @@ new #[Title('Booking')] class extends Component {
     /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
     public array $photos = [];
 
-    /** Prefill from the availability calendar: /bookings/create?room=3&date=2026-12-05 */
+    /**
+     * Prefill from the availability screen:
+     *   /bookings/create?room=3&date=2026-12-05            (calendar cell)
+     *   /bookings/create?room=3,5&date=2026-12-05&to=2026-12-08   (free-rooms search)
+     */
     #[Url(as: 'room', except: '')]
     public string $prefillRoom = '';
 
     #[Url(as: 'date', except: '')]
     public string $prefillDate = '';
+
+    #[Url(as: 'to', except: '')]
+    public string $prefillTo = '';
 
     public function mount(?Booking $booking = null): void
     {
@@ -47,12 +54,14 @@ new #[Title('Booking')] class extends Component {
 
         $this->authorize('create', Booking::class);
 
-        $checkIn = rescue(fn () => CarbonImmutable::createFromFormat('Y-m-d', $this->prefillDate), null, false) ?? CarbonImmutable::today();
+        $checkIn = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $this->prefillDate), null, false) ?? CarbonImmutable::today();
+        $checkOut = rescue(fn () => CarbonImmutable::createFromFormat('!Y-m-d', $this->prefillTo), null, false);
         $this->form->check_in = $checkIn->toDateString();
-        $this->form->check_out = $checkIn->addDay()->toDateString();
+        $this->form->check_out = ($checkOut && $checkOut->gt($checkIn) ? $checkOut : $checkIn->addDay())->toDateString();
 
-        if ($this->prefillRoom !== '' && Room::query()->active()->whereKey((int) $this->prefillRoom)->exists()) {
-            $this->toggleRoom((int) $this->prefillRoom);
+        $roomIds = array_filter(array_map('intval', explode(',', $this->prefillRoom)));
+        foreach (Room::query()->active()->whereIn('id', $roomIds)->ordered()->pluck('id') as $roomId) {
+            $this->toggleRoom($roomId);
         }
     }
 
@@ -282,8 +291,8 @@ new #[Title('Booking')] class extends Component {
         <div class="grid gap-3">
             <flux:heading size="lg">{{ __('bookings.dates') }}</flux:heading>
             <div class="grid grid-cols-2 gap-3">
-                <flux:input type="date" wire:model.live="form.check_in" :label="__('bookings.check_in')" required data-test="check-in" />
-                <flux:input type="date" wire:model.live="form.check_out" :label="__('bookings.check_out')" required :min="$form->check_in" data-test="check-out" />
+                <div class="min-w-0"><flux:input type="date" wire:model.live="form.check_in" :label="__('bookings.check_in')" required data-test="check-in" /></div>
+                <div class="min-w-0"><flux:input type="date" wire:model.live="form.check_out" :label="__('bookings.check_out')" required :min="$form->check_in" data-test="check-out" /></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 @foreach ([1, 2, 3, 4, 5, 7] as $n)

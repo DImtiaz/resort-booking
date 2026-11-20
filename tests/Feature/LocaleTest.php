@@ -37,7 +37,7 @@ test('every Bangla language file has the same keys as English', function (string
 
     expect($flatten(require lang_path("bn/{$file}.php")))
         ->toEqualCanonicalizing($flatten(require lang_path("en/{$file}.php")));
-})->with(['app', 'nav', 'enums', 'users', 'rooms', 'hotel']);
+})->with(['app', 'nav', 'enums', 'users', 'rooms', 'hotel', 'bookings', 'availability']);
 
 test('number and money formatting in English', function () {
     app()->setLocale('en');

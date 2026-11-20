@@ -101,13 +101,21 @@
   holds a SHARED lock from the second connection: an exclusive one would also block the FK check and the test would pass
   even without `lockForUpdate()` (verified by mutation). Test helper: `bookingData([...], $roomIds)` in tests/Pest.php.
 
+## Conventions (decided in Phase 5)
+- **Availability grid** is a plain Blade table (`pages/availability`), not FullCalendar (owner's decision: no Premium licence).
+  `App\Services\AvailabilityService::grid()` loads all active nights in the window in one query and turns each room's days
+  into segments (free day / run of one booking → one cell with `colspan`). Constant query count (tested).
+- Free-rooms search: `AvailabilityService::freeRooms($from, $to)` (uses `BookingService::bookedRoomIds`).
+- Booking form prefill: `/bookings/create?room=3,5&date=Y-m-d&to=Y-m-d`.
+- CSS: date inputs and their Flux wrapper get `min-width: 0` (app.css) or they overflow two-column phone layouts.
+
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
 
 ## Stack
 - Laravel 12, PHP 8.3+, MariaDB
 - Livewire starter kit (Blade + Livewire + Tailwind, built locally via Vite)
-- FullCalendar (installed via npm, bundled) for availability calendar
+- ~~FullCalendar~~ → custom Blade/Tailwind room × date grid (decided Phase 5: FullCalendar's rooms-as-rows view is a paid Premium plugin)
 - barryvdh/laravel-dompdf for PDF/printing
 - Pest for tests
 - PWA: manifest.json + icons + minimal service worker (cache static assets only)
@@ -220,3 +228,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 - [x] Phase 2 — Auth & roles
 - [x] Phase 3 — Rooms & settings
 - [x] Phase 4 — Booking core
+- [x] Phase 5 — Availability

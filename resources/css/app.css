@@ -73,3 +73,9 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Native date inputs have an intrinsic min width in Chrome and overflow narrow phone grids. */
+input[type='date'],
+div:has(> input[type='date']) {
+    min-width: 0;
+}
