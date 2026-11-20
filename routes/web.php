@@ -4,11 +4,15 @@ use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\BookingPhotoController;
 use App\Http\Controllers\HotelLogoController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\PrintController;
 use App\Http\Controllers\ReportPdfController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
+
+// PWA manifest (public: fetched by the browser before login)
+Route::get('manifest.webmanifest', ManifestController::class)->name('manifest');
 
 // Language switch: works for guests (login page, stored in session) and users (saved on the user).
 Route::post('locale/{locale}', LocaleController::class)

@@ -154,6 +154,16 @@
 - Times from file timestamps: `Carbon::createFromTimestamp($ts, config('app.timezone'))` (default is UTC).
 - Tests fake mysqldump/rclone with `Process::fake()` and point `backup.connection` at fake MariaDB settings.
 
+## Conventions (decided in Phase 10)
+- PWA: `manifest.webmanifest` route (hotel name from Settings), icons in `public/icons`, `public/sw.js` caches ONLY
+  `/build/*`, `/icons/*`, `/favicon.svg` (never pages/data). Registered only in a secure context — on plain-HTTP LAN it is
+  inactive by design (browsers require HTTPS/localhost); "Add to Home screen" still works. Optional HTTPS: Laragon SSL.
+- `tests/Feature/OfflineAssetsTest.php` fails on any src/href/url()/@import to http(s):// in views, JS/CSS sources,
+  `public/` and the build output, and on external assets in rendered pages. Keep it passing (verified it catches a CDN tag).
+- `tests/Feature/SmokeTest.php` opens every page as owner and staff (expected 200/403) in bn and en. Add new pages there.
+- Assets/links use the request host, so phones work via whatever LAN IP the laptop has (verified over the Mac's LAN IP).
+- Deployment, LAN, auto-start, restore and upgrade steps: README.md; backups: docs/BACKUP.md.
+
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
 
@@ -278,3 +288,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 - [x] Phase 7 — Dashboard & reports
 - [x] Phase 8 — Printing
 - [x] Phase 9 — Backups
+- [x] Phase 10 — PWA, offline check, README
