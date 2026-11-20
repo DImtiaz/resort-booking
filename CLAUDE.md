@@ -118,6 +118,20 @@
   `ActivityLogger` fills it for Booking and Payment subjects. Shared renderer: `<x-activity-entry :log="$log" />`.
 - Bangla payment labels: Cash = ক্যাশ, Nagad = নগদ (never translate Cash as নগদ — it's the wallet's name).
 
+## Conventions (decided in Phase 7)
+- **PDFs: mPDF, not dompdf** (owner's decision). dompdf has no OpenType shaping, so Bangla vowel signs/conjuncts break.
+  `App\Services\PdfService::response($view, $data, $filename, $orientation)` renders a Blade view with the bundled
+  `resources/fonts/HindSiliguri-{Regular,Bold}.ttf` (OFL; font name `hindsiliguri`, `useOTL` on). Current Noto Sans
+  Bengali builds crash mPDF's font parser — don't swap the font without testing. PDF views live in `resources/views/pdf/`
+  and extend `pdf.layout`: mPDF supports simple CSS only (tables, no flex/grid).
+- **Report definitions** are in the `ReportService` docblock: nights sold = active nights starting in the period;
+  occupancy = nights / (active rooms × days); revenue = rents of those nights; payments by `paid_on`; outstanding =
+  unpaid balance of non-cancelled bookings that started by the period end. `summary()` is safe for staff; money only via
+  `moneyFor()` / `todayMoney()`, which pages call only when `Gate::allows('view-money')`.
+- `App\Support\ReportPeriod` = daily / monthly / custom (inclusive). The PDF endpoint validates with `ReportRequest`.
+- Browser printing: `.no-print` hides elements, `.print-only` shows them; the sidebar, header, bottom bar and toasts are
+  hidden in `@media print` (app.css).
+
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
 
@@ -125,7 +139,7 @@ Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by 
 - Laravel 12, PHP 8.3+, MariaDB
 - Livewire starter kit (Blade + Livewire + Tailwind, built locally via Vite)
 - ~~FullCalendar~~ → custom Blade/Tailwind room × date grid (decided Phase 5: FullCalendar's rooms-as-rows view is a paid Premium plugin)
-- barryvdh/laravel-dompdf for PDF/printing
+- ~~barryvdh/laravel-dompdf~~ → **mPDF** (`mpdf/mpdf`) + bundled Hind Siliguri TTF for PDFs (decided Phase 7: dompdf cannot shape Bangla)
 - Pest for tests
 - PWA: manifest.json + icons + minimal service worker (cache static assets only)
 - Timezone: Asia/Dhaka. Currency: BDT (৳), no decimals needed in UI.
@@ -239,3 +253,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 - [x] Phase 4 — Booking core
 - [x] Phase 5 — Availability
 - [x] Phase 6 — Payments & activity log
+- [x] Phase 7 — Dashboard & reports

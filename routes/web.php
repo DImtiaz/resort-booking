@@ -3,6 +3,7 @@
 use App\Http\Controllers\BookingPhotoController;
 use App\Http\Controllers\HotelLogoController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ReportPdfController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -13,10 +14,14 @@ Route::post('locale/{locale}', LocaleController::class)
     ->name('locale.update');
 
 Route::middleware(['auth'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::livewire('dashboard', 'pages::dashboard.index')->name('dashboard');
     Route::get('hotel-logo', HotelLogoController::class)->name('hotel-logo');
 
     Route::livewire('availability', 'pages::availability.index')->name('availability');
+
+    // Reports: everyone sees bookings/occupancy; the money section is owner-only (Gate 'view-money').
+    Route::livewire('reports', 'pages::reports.index')->name('reports');
+    Route::get('reports/pdf', ReportPdfController::class)->name('reports.pdf');
 
     // Bookings (staff + owner; finer rules in BookingPolicy)
     Route::livewire('bookings', 'pages::bookings.index')->name('bookings.index');

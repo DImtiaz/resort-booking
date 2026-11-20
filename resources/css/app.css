@@ -79,3 +79,14 @@ input[type='date'],
 div:has(> input[type='date']) {
     min-width: 0;
 }
+
+/* Printing (browser Print / Save as PDF): only the page content, no navigation or buttons. */
+.print-only { display: none; }
+@media print {
+    [data-flux-sidebar], [data-flux-header], [data-test='mobile-bottom-nav'], .no-print, [data-flux-toast-group] { display: none !important; }
+    .print-only { display: block; }
+    [data-flux-main] { padding: 0 !important; }
+    body { background: #fff !important; color: #000 !important; }
+    a { color: inherit !important; text-decoration: none !important; }
+    @page { margin: 12mm; }
+}
