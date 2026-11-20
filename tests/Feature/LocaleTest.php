@@ -37,7 +37,7 @@ test('every Bangla language file has the same keys as English', function (string
 
     expect($flatten(require lang_path("bn/{$file}.php")))
         ->toEqualCanonicalizing($flatten(require lang_path("en/{$file}.php")));
-})->with(['app', 'nav', 'enums', 'users']);
+})->with(['app', 'nav', 'enums', 'users', 'rooms', 'hotel']);
 
 test('number and money formatting in English', function () {
     app()->setLocale('en');
@@ -57,4 +57,17 @@ test('number, money and date formatting in Bangla', function () {
         ->and(Format::money(-500))->toBe('৳ -৫০০')
         ->and(Format::date('2026-11-20'))->toBe('২০ নভেম্বর ২০২৬')
         ->and(Format::weekday('2026-11-20'))->toBe('শুক্র');
+});
+
+test('language group files never shadow single-word UI strings (case-insensitive filesystems)', function () {
+    // e.g. lang/en/settings.php made __('Settings') return an array on macOS/Windows.
+    $groups = array_map(fn ($f) => strtolower(basename($f, '.php')), glob(lang_path('en/*.php')));
+
+    $code = collect(File::allFiles(resource_path('views')))->merge(File::allFiles(app_path()))
+        ->map(fn ($f) => $f->getContents())->implode("\n");
+    preg_match_all("/__\\(\\s*'([A-Za-z]+)'\\s*[,)]/", $code, $m);
+
+    $clashes = collect($m[1])->unique()->filter(fn ($word) => in_array(strtolower($word), $groups, true))->values()->all();
+
+    expect($clashes)->toBe([]);
 });

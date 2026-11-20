@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HotelLogoController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,7 @@ Route::post('locale/{locale}', LocaleController::class)
 
 Route::middleware(['auth'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::get('hotel-logo', HotelLogoController::class)->name('hotel-logo');
 
     // Owner only
     Route::middleware('can:manage-users')->group(function () {
@@ -19,6 +21,17 @@ Route::middleware(['auth'])->group(function () {
         Route::livewire('users/create', 'pages::users.form')->name('users.create');
         Route::livewire('users/{user}/edit', 'pages::users.form')->name('users.edit');
     });
+
+    Route::middleware('can:manage-rooms')->group(function () {
+        Route::livewire('rooms', 'pages::rooms.index')->name('rooms.index');
+        Route::livewire('rooms/create', 'pages::rooms.form')->name('rooms.create');
+        Route::livewire('rooms/{room}/edit', 'pages::rooms.form')->name('rooms.edit');
+        Route::livewire('room-types', 'pages::room-types.index')->name('room-types.index');
+    });
+
+    Route::livewire('hotel-settings', 'pages::hotel-settings.index')
+        ->middleware('can:manage-settings')
+        ->name('hotel-settings');
 });
 
 require __DIR__.'/settings.php';

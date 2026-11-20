@@ -69,6 +69,18 @@
 - **Fonts:** bundled from npm (`@fontsource/instrument-sans`, `@fontsource/noto-sans-bengali`) via `resources/css/app.css`.
   Never use the Vite `bunny()` font plugin or any font CDN. Test users default to `en` (factory); real users to `bn`.
 
+## Conventions (decided in Phase 3)
+- **Lang file names must not equal a single-word UI string** (macOS/Windows filesystems are case-insensitive:
+  `lang/en/settings.php` made `__('Settings')` return an array). Hotel settings strings therefore live in `lang/*/hotel.php`.
+  A test in `LocaleTest` fails on any such clash.
+- **Numeric Livewire form fields are untyped** (`public $general_rent = ''`) so validation sees raw input; a typed `int`
+  property silently truncates `1500.5` to `1500` before `integer` validation runs.
+- **Images:** `App\Services\ImageService` resizes with Intervention Image (GD) and stores on the private `local` disk
+  (`storage/app/private`). No `storage:link`/public disk (symlinks need admin rights on Windows). Files are served by
+  authenticated routes (e.g. `hotel-logo`).
+- Rooms are disabled, never deleted (bookings reference them). Disabled rooms/types are hidden from new bookings but
+  still show for existing ones.
+
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
 
@@ -186,3 +198,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 - [x] Phase 0 — Setup
 - [x] Phase 1 — Database
 - [x] Phase 2 — Auth & roles
+- [x] Phase 3 — Rooms & settings
