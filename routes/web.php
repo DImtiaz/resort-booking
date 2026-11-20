@@ -39,6 +39,10 @@ Route::middleware(['auth'])->group(function () {
         Route::livewire('room-types', 'pages::room-types.index')->name('room-types.index');
     });
 
+    Route::livewire('activity-log', 'pages::activity-log.index')
+        ->middleware('can:view-activity-log')
+        ->name('activity-log');
+
     Route::livewire('hotel-settings', 'pages::hotel-settings.index')
         ->middleware('can:manage-settings')
         ->name('hotel-settings');

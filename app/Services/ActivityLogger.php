@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use App\Models\Booking;
+use App\Models\Payment;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -30,6 +32,12 @@ class ActivityLogger
             'action' => $action,
             'subject_type' => strtolower(class_basename($subject)),
             'subject_id' => $subject->getKey(),
+            // Group booking + payment entries so a booking's history can be shown on its page.
+            'booking_id' => match (true) {
+                $subject instanceof Booking => $subject->getKey(),
+                $subject instanceof Payment => $subject->booking_id,
+                default => null,
+            },
             'description' => $description,
             'changes' => ($before === null && $after === null) ? null : ['before' => $before, 'after' => $after],
         ]);

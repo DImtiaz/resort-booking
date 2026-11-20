@@ -109,6 +109,15 @@
 - Booking form prefill: `/bookings/create?room=3,5&date=Y-m-d&to=Y-m-d`.
 - CSS: date inputs and their Flux wrapper get `min-width: 0` (app.css) or they overflow two-column phone layouts.
 
+## Conventions (decided in Phase 6)
+- **Payments** go through `App\Services\PaymentService` (record / update / delete, all logged). Staff record; owner edits/deletes.
+  Amount: whole taka ≥ 1; date not in the future; overpaying is allowed (shown as "paid extra"). Payments on cancelled
+  bookings are allowed (advance kept; refunds happen outside the system).
+- A single booking's total/paid/due is shown to staff (needed for receipts); totals across bookings stay owner-only.
+- `activity_logs.booking_id` (no FK) groups booking + payment entries; the owner sees a booking's history on its page.
+  `ActivityLogger` fills it for Booking and Payment subjects. Shared renderer: `<x-activity-entry :log="$log" />`.
+- Bangla payment labels: Cash = ক্যাশ, Nagad = নগদ (never translate Cash as নগদ — it's the wallet's name).
+
 ## Context
 Small hotel on Saint Martin's Island, Bangladesh. Bookings are made manually by staff (mostly from phone calls). The app runs LOCALLY on one Windows laptop/PC (server) using Laragon, on the hotel Wi-Fi. Other devices (phones, tablets) use it via browser over LAN (e.g. http://192.168.0.10). Internet is unreliable → the app MUST work fully offline. NO CDN assets anywhere (fonts, JS, CSS, icons must all be bundled locally). Cloud backup to Google Drive happens only when internet is available.
 
@@ -229,3 +238,4 @@ After EACH phase: run tests, make sure everything passes, git commit, then STOP 
 - [x] Phase 3 — Rooms & settings
 - [x] Phase 4 — Booking core
 - [x] Phase 5 — Availability
+- [x] Phase 6 — Payments & activity log

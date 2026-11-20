@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'title' => 'Payments',
+    'add' => 'Record payment',
+    'edit' => 'Edit payment',
+    'amount' => 'Amount',
+    'method' => 'Method',
+    'paid_on' => 'Date',
+    'reference' => 'Reference / note',
+    'reference_hint' => 'e.g. bKash transaction ID',
+    'received_by' => 'Received by',
+    'total' => 'Total',
+    'paid' => 'Paid',
+    'due' => 'Due',
+    'overpaid' => 'Paid extra',
+    'fully_paid' => 'Fully paid',
+    'none' => 'No payments yet.',
+    'pay_due' => 'Fill due',
+    'recorded' => 'Payment of :amount recorded.',
+    'updated' => 'Payment updated.',
+    'deleted' => 'Payment deleted.',
+    'delete_confirm' => 'Delete this payment? It will be recorded in the activity log.',
+    'more_than_due' => 'This is more than the due amount (:due).',
+];

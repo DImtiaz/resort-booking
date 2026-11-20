@@ -72,6 +72,7 @@ class Booking extends Model
                 'action' => 'deleted',
                 'subject_type' => 'booking',
                 'subject_id' => $booking->id,
+                'booking_id' => $booking->id,
                 'description' => "Booking {$booking->booking_no} deleted",
                 'changes' => ['before' => $booking->snapshot(), 'after' => null],
             ]);
